@@ -23,7 +23,7 @@ function fytKind(e) {
 
 // puan: tekrar (mekik/şınav) ya da saniye (koşu)
 function fytScore(kind, v) {
-  if (kind === 'run') return v <= 70 ? 100 : v >= 90 ? 0 : 100 - (v - 70) * 5;   // 1:10 = 100 … 1:30 = 0, her sn 5 puan
+  if (kind === 'run') { v = Math.ceil(v); return v <= 70 ? 100 : v >= 90 ? 0 : 100 - (v - 70) * 5; }   // 1:10 = 100 … 1:30 = 0, her sn 5 puan; ara değer üst saniyeye
   const row = FYT_TABLES[kind].find(([r]) => v >= r);
   return row ? row[1] : 0;
 }
@@ -71,13 +71,13 @@ function fytInfo(kind) {
 function renderFyt(el) {
   fytCharts.forEach(c => c.destroy()); fytCharts = [];
   const info = FYT_ORDER.map(fytInfo), has = info.filter(i => i.best);
-  // FYT notu = (mekik + şınav + koşu) / 3; kaydı olmayan test 0 sayılır
-  const tot = sum(has.map(i => i.best.p)), note = Math.round(tot / 3 * 10) / 10, passN = has.filter(i => i.best.p >= FYT_PASS).length;
+  // FYT notu = girilen testlerin puan ortalaması (eşit ağırlık)
+  const tot = sum(has.map(i => i.best.p)), note = has.length ? Math.round(tot / has.length * 10) / 10 : 0, passN = has.filter(i => i.best.p >= FYT_PASS).length;
   const missing = info.filter(i => !i.e);
   el.innerHTML = `
   <div class="card fyt-hero">
     <div class="fh-score"><span>FYT notun (en iyi setlerinle)</span><b>${String(note).replace('.', ',')}</b><small>/ 100</small>
-      <em>(${info.map(i => i.best ? i.best.p : 0).join(' + ')}) ÷ 3${has.length < 3 ? ` · kaydı olmayan test 0 sayıldı` : ''}</em></div>
+      <em>${has.length ? `(${has.map(i => i.best.p).join(' + ')}) ÷ ${has.length}${has.length < 3 ? ` · sadece kaydı olan ${has.length} test` : ''}` : 'henüz kayıt yok'}</em></div>
     <div class="fh-tests">${info.map(i => `<div class="fh-t ${i.best ? fytCls(i.best.p) : 'none'}"><span>${FYT_IC[i.kind]} ${FYT_NAME[i.kind]}</span><b>${i.best ? i.best.p : '—'}</b></div>`).join('')}</div>
     <div class="fh-pass ${passN >= 2 ? 'ok' : 'no'}">${passN >= 2 ? `✓ Şu anki derecelerinle FYT'yi geçiyorsun (${passN}/3 test barajın üstünde)` : `✗ Geçmek için 3 testin en az 2'sinde ${FYT_PASS}+ puan lazım (şu an ${passN}/3)`}</div>
   </div>
@@ -93,7 +93,7 @@ function renderFyt(el) {
     <p>⏱ Mekik ve şınav <b>2 dakika</b>, tek set. Buradaki puan en iyi setine göre hesaplanıyor; gerçeğe en yakın sonuç için arada bir 2 dakikalık deneme seti gir.</p>
     <p>📋 Sıra: mekik → şınav → 400 m koşu. Bir testi geçmek için en az <b>${FYT_PASS} puan</b>, FYT'yi geçmek için 3 testin <b>en az 2'si</b>. İki testten kalan sonrakine giremez.</p>
     <p>🔁 Kalınan testte 1 kez itiraz/tekrar hakkı var. 0 ile −15°C arasında koşu derecesinden 2 sn düşülür.</p>
-    <p>🧮 FYT notu = (mekik + şınav + koşu) ÷ 3. Her test notun <b>%33,3</b>'ü.</p>
+    <p>🧮 FYT notu = girilen testlerin ortalaması, hepsi eşit ağırlıkta (üçü de girildiyse her biri <b>%33,3</b>).</p>
     <p>📊 FYT sıralama puanının <b>%10</b>'u (KPSS %65, mülakat %25).</p>
     ${missing.length ? `<p class="muted">${missing.map(i => FYT_NAME[i.kind]).join(', ')} için hareket yok. ${missing.some(i => i.kind === 'run') ? '400 m koşuyu takip etmek için "Hareketleri düzenle"den adında <b>koşu</b> geçen, <b>süre (saniye)</b> birimli bir hareket ekle.' : ''}</p>` : ''}
   </div>`;

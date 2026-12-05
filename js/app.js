@@ -19,6 +19,7 @@ function render() {
   if (App.tab === 'log') renderLog(el);
   if (App.tab === 'stats') renderStats(el);
   if (App.tab === 'fyt') renderFyt(el);
+  if (App.tab === 'adp') renderAdp(el);
 }
 
 function updatePills() {

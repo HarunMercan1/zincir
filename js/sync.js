@@ -177,11 +177,13 @@ function renderAcct() {
     <div class="acct-menu" ${acctOpen ? '' : 'hidden'}>
       <b>${s.email}</b>
       <small>☁️ ${txt}</small>
+      <button id="acAch">🏆 Başarımlar ve seviye</button>
       <button id="syNow">↻ Şimdi eşitle</button>
       <button id="syOut">Çıkış yap</button>
     </div>`;
   el.querySelector('#acctBtn').onclick = e => { e.stopPropagation(); acctOpen = !acctOpen; renderAcct(); };
   el.querySelector('.acct-menu').onclick = e => e.stopPropagation();
+  el.querySelector('#acAch').onclick = () => { acctOpen = false; renderAcct(); show('ach'); };
   el.querySelector('#syNow').onclick = () => Sync.run();
   el.querySelector('#syOut').onclick = async () => {
     if (!confirm('Bu cihazda hesaptan çıkılsın mı? Kayıtların hesabında kalır, bu cihazdan silinir.')) return;

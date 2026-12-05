@@ -224,7 +224,7 @@ function toggleSw(el, target) {
   if (!Log.sw) { Log.sw = {phase: 'count', t0: Date.now()}; Log.rest = null; el.querySelector('#swBtn').textContent = '■ BİTİR'; el.querySelector('#sw').classList.add('running'); tickSw(target); return; }
   const sw = Log.sw; Log.sw = null;
   if (sw.phase === 'count') { renderLog(el); return; }
-  const secs = Math.floor((Date.now() - sw.t0) / 1000); // ekranda görünenle aynı
+  const ms = Date.now() - sw.t0, secs = lowB(EXM[App.ex]) ? Math.ceil(ms / 1000) : Math.floor(ms / 1000); // koşuda ara değer üst saniyeye (tablo tam saniye)
   if (secs < 1) { renderLog(el); return; }
   saveSet(el, secs);
 }
@@ -239,7 +239,7 @@ function tickSw(target) {
     else { t.textContent = left; s.textContent = 'hazırlan'; if (left !== tickSw.last) beep(440, .08); tickSw.last = left; }
   } else {
     const low = lowB(EXM[App.ex]), sec = el / 1000, goal = target ? (low ? target - 1 : target + 1) : 60, C = 2 * Math.PI * 96;
-    t.textContent = Math.floor(sec);
+    t.textContent = low ? Math.ceil(sec) : Math.floor(sec);
     arc.setAttribute('stroke-dasharray', `${C * Math.min(1, sec / goal)} ${C}`);
     const beat = !low && target && sec >= target + 1;
     box.classList.toggle('beat', !!beat);
