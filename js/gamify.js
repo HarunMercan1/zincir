@@ -19,8 +19,8 @@ function xpInfo() {
     run = prev && addDays(prev, 1) === d ? run + 1 : 1; prev = d;
     for (const e of EXALL) for (const v of Store.sets(d, e.id)) {
       xp += XP_RULES.set; log.sets += XP_RULES.set;
-      if (best[e.id] && v > best[e.id]) { xp += XP_RULES.pr; log.prs += XP_RULES.pr; }
-      best[e.id] = Math.max(best[e.id] || 0, v);
+      if (best[e.id] && better(e, v, best[e.id])) { xp += XP_RULES.pr; log.prs += XP_RULES.pr; }
+      best[e.id] = best[e.id] ? topOf(e, [best[e.id], v]) : v;
     }
     if (isFull(d)) { xp += XP_RULES.full; log.full += XP_RULES.full; }
     const cb = Math.min(run, XP_RULES.chainCap) * XP_RULES.chainPerDay; xp += cb; log.chain += cb;

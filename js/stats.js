@@ -93,7 +93,7 @@ function renderStats(el) {
   el.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { ST.range = b.dataset.r; remember(); renderStats(el); });
   const body = el.querySelector('#stBody');
   if (!workedDays().filter(inRange).length) { body.innerHTML = '<p class="muted" style="padding:40px 0">Bu aralıkta veri yok.</p>'; return; }
-  ex ? renderExStats(body, ex) : renderOverview(body);
+  ex ? (lowB(ex) ? renderLowStats(body, ex) : renderExStats(body, ex)) : renderOverview(body);
 }
 
 function chart(canvasId, cfg) { const c = new Chart(document.getElementById(canvasId), cfg); ST.charts.push(c); return c; }
@@ -117,12 +117,12 @@ function renderOverview(el) {
   // --- düz cümleyle özet ---
   const ins = [], lastD = days[days.length - 1], prevD = days[days.length - 2];
   if (lastD) {
-    const chips = EX.map(e => { const a = total(lastD, e.id), b = prevD ? total(prevD, e.id) : 0;
-      return a ? `<i class="chip-ex" style="--c:${e.color}">${e.icon} ${fmtU(e.id, a)}${prevD && b ? ' ' + deltaTag(a - b) : ''}</i>` : ''; }).join('');
+    const chips = EX.map(e => { const low = lowB(e), a = low ? topOf(e, Store.sets(lastD, e.id)) : total(lastD, e.id), b = prevD ? (low ? topOf(e, Store.sets(prevD, e.id)) : total(prevD, e.id)) : 0;
+      return a ? `<i class="chip-ex" style="--c:${e.color}">${e.icon} ${fmtU(e.id, a)}${prevD && b ? ' ' + deltaTag(a - b, low) : ''}</i>` : ''; }).join('');
     ins.push(['mid', `<b>Son antrenman ${lastD === t ? 'bugün' : ago(lastD)}</b> (${fmtD(lastD)}) · ${doneCount(lastD)}/${needCount(lastD)} hareket${prevD ? ', öncekine göre:' : ':'}<span class="chips-row">${chips}</span>`]);
   }
   let prCount = 0;
-  const prs7 = EX.map(e => { let best = 0, last = null; exDays(e.id).forEach(d => { const m = Math.max(...Store.sets(d, e.id)); if (m > best) { if (best && diffDays(d, t) < 7) { prCount++; last = m; } best = m; } }); return last ? `<b style="color:${e.color}">${e.name}</b> ${fmtU(e.id, last)}` : null; }).filter(Boolean);
+  const prs7 = EX.map(e => { let best = 0, last = null; exDays(e.id).forEach(d => { const m = topOf(e, Store.sets(d, e.id)); if (!best || better(e, m, best)) { if (best && diffDays(d, t) < 7) { prCount++; last = m; } best = m; } }); return last ? `<b style="color:${e.color}">${e.name}</b> ${fmtU(e.id, last)}` : null; }).filter(Boolean);
   ins.push(prCount ? ['gold', `Son 7 günde <b>${prCount} rekor</b> 🏆 · ${prs7.join(' · ')}`] : ['mid', 'Son 7 günde yeni rekor yok. Küçük bir artış bile yeter.']);
   const weak = EX.map(e => ({e, s: exStreakInfo(e.id)})).sort((a, b) => a.s.cur - b.s.cur || b.s.breaks - a.s.breaks)[0];
   const strong = EX.map(e => ({e, s: exStreakInfo(e.id)})).sort((a, b) => b.s.cur - a.s.cur)[0];
@@ -356,4 +356,36 @@ function vsHTML(e, a, b) {
       <div class="vs-rr"><div style="width:${(b.s[i] || 0) / mx * 100}%;background:${SETC[i] || 'var(--c)'}">${b.s[i] ?? ''}</div></div>
       <span>${a.s[i] !== undefined && b.s[i] !== undefined ? pctTag(pct(b.s[i], a.s[i])) : ''}</span></div>`).join('') +
     `<div class="vs-r tot"><span class="vs-n">Σ</span><b>${fmtV(e.id, a.tot)}</b><b>${fmtV(e.id, b.tot)}</b><span>${pctTag(pct(b.tot, a.tot))}</span></div>`;
+}
+
+/* ===== süre düştükçe iyi olan hareket (koşu): sade sayfa ===== */
+function renderLowStats(el, e) {
+  const id = e.id, fk = fytKind(e);
+  const s = exDays(id).filter(inRange).map(d => ({d, s: Store.sets(d, id), b: topOf(e, Store.sets(d, id))}));
+  if (!s.length) { el.innerHTML = '<p class="muted" style="padding:40px 0">Bu aralıkta kayıt yok.</p>'; return; }
+  const all = exDays(id).map(d => ({d, b: topOf(e, Store.sets(d, id))}));
+  const rec = all.reduce((a, x) => better(e, x.b, a.b) ? x : a), first = s[0], last = s[s.length - 1];
+  const gain = first.b - last.b, F = v => fmtSec(v);
+  const sc = v => fk ? ` <span class="fyt-b ${fytCls(fytScore(fk, v))}">${fytScore(fk, v)}</span>` : '';
+  el.innerHTML = `
+  <div class="tiles">
+    ${tile(F(rec.b), 'Rekor (en hızlı)', fmtD(rec.d) + (fk ? ` · FYT ${fytScore(fk, rec.b)} puan` : ''), 'gold')}
+    ${tile(F(last.b), 'Son antrenman', fmtD(last.d) + (last.b === rec.b ? ' · rekor 🏆' : ` · rekora ${last.b - rec.b} sn`))}
+    ${tile(s.length > 1 ? (gain > 0 ? `−${gain} sn` : gain < 0 ? `+${-gain} sn` : '=') : '—', 'Bu aralıkta değişim', s.length > 1 ? `${F(first.b)} → ${F(last.b)}` : 'en az 2 antrenman lazım', gain > 0 ? 'good' : gain < 0 ? 'bad' : '')}
+    ${tile(s.length, 'Antrenman', `${sum(s.map(x => x.s.length))} set`)}
+  </div>
+  <h2>En iyi süre</h2>
+  <div class="card chc"><p class="how">Her nokta o antrenmandaki en hızlı derecen. Burada <b>aşağı inmek iyi</b>: eksen ters çevrildi, çizgi yükseliyorsa hızlanıyorsun.</p>
+    <div class="ch h300"><div class="chi"><canvas id="cLow"></canvas></div></div></div>
+  <h2>Antrenman geçmişi</h2>
+  <div class="card tbl-wrap"><table class="tbl" style="--c:${e.color}">
+    <thead><tr><th>Tarih</th><th>Setler</th><th>En iyi</th><th>Öncekine göre</th></tr></thead>
+    <tbody>${[...s].reverse().map((x, i, arr) => { const p = arr[i + 1];
+      return `<tr><td>${fmtD(x.d)} <small>${WD[wdIdx(x.d)]}</small></td>
+        <td><div class="chips">${x.s.map(v => `<i class="${v === rec.b ? 'pr' : ''}">${F(v)}</i>`).join('')}</div></td>
+        <td><b>${F(x.b)}</b>${x.b === rec.b ? ' 🏆' : ''}${sc(x.b)}</td><td>${p ? deltaTag(x.b - p.b, true) : ''}</td></tr>`; }).join('')}</tbody></table></div>`;
+  chart('cLow', {type: 'line', data: {labels: s.map(x => fmtD(x.d)), datasets: [{label: 'En iyi süre', data: s.map(x => x.b), borderColor: e.color,
+    backgroundColor: e.color, tension: .3, borderWidth: 3, pointRadius: s.map(x => x.b === rec.b ? 8 : 5), pointBackgroundColor: s.map(x => x.b === rec.b ? '#ffd166' : e.color)}]},
+    options: {plugins: {legend: {display: false}, tooltip: {callbacks: {label: c => `En iyi: ${F(c.raw)}${fk ? ` · FYT ${fytScore(fk, c.raw)} puan` : ''}`}}},
+      interaction: {intersect: false, mode: 'index'}, scales: {x: {grid: {display: false}, ticks: {maxTicksLimit: 8}}, y: {reverse: true, grace: '10%', title: {display: true, text: 'sn (aşağı = hızlı)'}}}}});
 }

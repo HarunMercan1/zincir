@@ -32,6 +32,10 @@ const ExList = {
 const exHidden = e => (e.hid || []).some(g => !g[1]);
 const exOn = d => EXALL.filter(e => e.from <= d && !(e.hid || []).some(([a, b]) => d >= a && (!b || d < b)));
 ExList.load();
+// süre düştükçe daha iyi olan hareket (400 m koşu gibi). Ayarlanmamışsa: adında "koşu" geçen süreli hareket
+const lowB = e => !!e && (e.lower !== undefined ? !!e.lower : !!e.timed && e.name.toLocaleLowerCase('tr').includes('koşu'));
+const better = (e, a, b) => lowB(e) ? a < b : a > b;          // a, b'den iyi mi
+const topOf = (e, arr) => arr.length ? (lowB(e) ? Math.min(...arr) : Math.max(...arr)) : 0;   // en iyi değer
 const KEY = 'zincir-v1';
 const DEMO = new URLSearchParams(location.search).has('demo');
 const SEED_KEY = 'zincir-seed-2';

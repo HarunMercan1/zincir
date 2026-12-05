@@ -616,3 +616,4 @@ body.locked{overflow:hidden}
 .fc-bar span{position:absolute;top:-3px;bottom:-3px;width:2px;background:#fb7185}
 .fc-rows{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mute)} .fc-rows b{color:var(--text)}
 .fyt-rules p{font-size:13px;line-height:1.55;color:var(--mute);margin:0 0 8px} .fyt-rules p:last-child{margin:0} .fyt-rules b{color:var(--text)}
+.exf-low{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mute)}.exf-low[hidden]{display:none}

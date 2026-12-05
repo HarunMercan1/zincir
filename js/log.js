@@ -7,12 +7,12 @@ const Log = {
 };
 try { Log.restLen = +localStorage.getItem('zincir-rest') || 60; } catch (e) {}
 
-const bestEver = (id, exceptDay) => Math.max(0, ...Object.keys(Store.data).filter(d => d !== exceptDay).flatMap(d => Store.sets(d, id)));
+const bestEver = (id, exceptDay) => topOf(EXM[id], Object.keys(Store.data).filter(d => d !== exceptDay).flatMap(d => Store.sets(d, id)));
 
 function suggest(id, d) {
   const cur = Store.sets(d, id), ls = lastSession(id, d), prev = ls ? Store.sets(ls, id) : [];
   const n = cur.length;
-  if (prev[n] !== undefined) return prev[n] + 1; // geçen seferi 1 geç
+  if (prev[n] !== undefined) return lowB(EXM[id]) ? Math.max(1, prev[n] - 1) : prev[n] + 1; // geçen seferi 1 geç (koşuda 1 sn hızlı)
   if (cur.length) return cur[cur.length - 1];
   return prev.length ? prev[prev.length - 1] : (EXM[id].timed ? 30 : 10);
 }
@@ -23,7 +23,7 @@ function renderLog(el) {
   if (Log.val === null) Log.val = suggest(e.id, d);
   const sets = Store.sets(d, e.id), ls = lastSession(e.id, d), prev = ls ? Store.sets(ls, e.id) : [];
   const n = sets.length, target = prev[n];
-  const best = bestEver(e.id, d), tot = sum(sets), ptot = sum(prev);
+  const best = bestEver(e.id, d), tot = sum(sets), ptot = sum(prev), low = lowB(e), F = v => e.timed ? fmtSec(v) : v;
   const mx = Math.max(1, ...sets, ...prev);
   const fk = fytKind(e), fb = fk && sets.length ? fytScore(fk, fk === 'run' ? Math.min(...sets) : Math.max(...sets)) : null;
 
@@ -41,12 +41,13 @@ function renderLog(el) {
 
   <div class="ex-tabs">
     ${EX.map(x => {
-      const xt = total(d, x.id), xl = lastSession(x.id, d), xp = xl ? total(xl, x.id) : 0;
-      const p = xp ? Math.min(1, xt / xp) : (xt ? 1 : 0);
+      const xl = lastSession(x.id, d), xlow = lowB(x);
+      const xt = xlow ? topOf(x, Store.sets(d, x.id)) : total(d, x.id), xp = xl ? (xlow ? topOf(x, Store.sets(xl, x.id)) : total(xl, x.id)) : 0;
+      const p = xp && !xlow ? Math.min(1, xt / xp) : (xt ? 1 : 0);
       return `<button class="ex-tab ${x.id === e.id ? 'on' : ''} ${xt ? 'done' : ''}" data-ex="${x.id}" style="--c:${x.color}">
         <span class="ex-ic">${x.icon}</span>
         <span class="ex-n">${x.name}${exStreakInfo(x.id).cur ? ` <em class="ex-st">🔥${exStreakInfo(x.id).cur}</em>` : ''}</span>
-        <span class="ex-v">${xt ? (x.timed ? fmtSec(xt) : xt) : '—'}${xt && xp && xt > xp ? ' 🏆' : ''}</span>
+        <span class="ex-v">${xt ? (x.timed ? fmtSec(xt) : xt) : '—'}${xt && xp && better(x, xt, xp) ? ' 🏆' : ''}</span>
         <span class="ex-bar"><i style="width:${p * 100}%"></i></span>
         ${xt ? '<span class="ex-ok">✓</span>' : ''}
       </button>`;
@@ -61,7 +62,7 @@ function renderLog(el) {
         <div><b>${e.name}</b><span>${n + 1}. set</span></div>
       </div>
       <div class="target">${target !== undefined
-        ? `Geçen sefer (${fmtD(ls)}) ${n + 1}. set: <b>${e.timed ? fmtSec(target) : target}</b> → geçmek için <b class="c">${target + 1}+</b>`
+        ? `Geçen sefer (${fmtD(ls)}) ${n + 1}. set: <b>${F(target)}</b> → geçmek için <b class="c">${low ? `${F(target - 1)} ve altı` : `${target + 1}+`}</b>`
         : ls ? `Geçen sefer ${prev.length} set yapmıştın. Bu ekstra set! 💪` : 'İlk kayıt, referans yok.'}</div>
 
       ${e.timed ? `
@@ -71,7 +72,7 @@ function renderLog(el) {
           <circle id="swArc" cx="110" cy="110" r="96" fill="none" stroke="var(--c)" stroke-width="14" stroke-linecap="round"
             stroke-dasharray="0 999" transform="rotate(-90 110 110)"/>
         </svg>
-        <div class="sw-in"><div class="sw-t" id="swT">0</div><div class="sw-s" id="swS">${target ? `hedef ${target + 1} sn` : 'saniye'}</div></div>
+        <div class="sw-in"><div class="sw-t" id="swT">0</div><div class="sw-s" id="swS">${target ? (low ? `hedef ${target - 1} sn ve altı` : `hedef ${target + 1} sn`) : 'saniye'}</div></div>
       </div>
       <button class="big-btn" id="swBtn">▶ BAŞLAT</button>
       <div class="or">veya elle gir</div>` : ''}
@@ -92,16 +93,16 @@ function renderLog(el) {
 
     <div class="card setlist">
       <div class="sl-h">
-        <div><span>Toplam</span><b>${e.timed ? fmtSec(tot) : tot}</b>${ptot && tot ? deltaTag(tot - ptot) : ''}</div>
+        ${low ? '' : `<div><span>Toplam</span><b>${F(tot)}</b>${ptot && tot ? deltaTag(tot - ptot) : ''}</div>`}
         <div><span>Set</span><b>${n}</b></div>
-        <div><span>En iyi set</span><b>${n ? Math.max(...sets) : '—'}</b></div>
-        <div><span>Rekor</span><b>${Math.max(best, ...sets) || '—'}</b></div>
+        <div><span>En iyi set</span><b>${n ? F(topOf(e, sets)) : '—'}</b></div>
+        <div><span>Rekor</span><b>${(best || n) ? F(topOf(e, [...(best ? [best] : []), ...sets])) : '—'}</b></div>
         ${fk ? `<div><span>FYT</span><b class="fyt-c ${fb === null ? '' : fytCls(fb)}">${fb === null ? '—' : fb}</b></div>` : ''}
       </div>
       <div class="sl-cmp"><i class="now"></i>bugün <i class="was"></i>geçen sefer ${ls ? `(${fmtD(ls)})` : ''}${n ? '<small class="muted sl-tip">Düzeltmek için sete dokun</small>' : ''}</div>
       <div class="rows">
         ${Array.from({length: Math.max(n, prev.length)}, (_, i) => {
-          const v = sets[i], p = prev[i], pr = v !== undefined && v > best;
+          const v = sets[i], p = prev[i], pr = v !== undefined && (!best || better(e, v, best));
           return `<div class="row ${v === undefined ? 'empty' : ''} ${fk ? 'fy' : ''}">
             <span class="r-n">${i + 1}</span>
             <div class="r-bars">
@@ -109,7 +110,7 @@ function renderLog(el) {
               <div class="b was" style="width:${(p || 0) / mx * 100}%"></div>
             </div>
             ${fk ? `<span class="fyt-b ${v === undefined ? '' : fytCls(fytScore(fk, v))}">${v === undefined ? '' : fytScore(fk, v)}</span>` : ''}
-            <span class="r-d">${v !== undefined && p !== undefined ? deltaTag(v - p) : v === undefined ? '<small>bekliyor</small>' : '<small>ekstra</small>'}</span>
+            <span class="r-d">${v !== undefined && p !== undefined ? deltaTag(v - p, low) : v === undefined ? '<small>bekliyor</small>' : '<small>ekstra</small>'}</span>
             ${v !== undefined ? `<button class="r-x" data-i="${i}" title="Sil">✕</button>` : '<span></span>'}
           </div>`;
         }).join('') || '<p class="muted" style="padding:20px 0">Henüz set yok. Soldan ilk seti gir.</p>'}
@@ -124,7 +125,7 @@ function renderLog(el) {
       return `<button class="card ds ${s.length ? '' : 'off'}" data-ex="${x.id}" style="--c:${x.color}">
         <div class="ds-h">${x.icon} ${x.name}</div>
         <div class="ds-s">${s.length ? s.map(v => `<i>${v}</i>`).join('') : '<span class="muted">yapılmadı</span>'}</div>
-        <b>${s.length ? (x.timed ? fmtSec(sum(s)) : sum(s) + ' tekrar') : ''}</b>${s.length && fytKind(x) ? (q => `<span class="fyt-b ${fytCls(q)}">FYT ${q}</span>`)(fytScore(fytKind(x), fytKind(x) === 'run' ? Math.min(...s) : Math.max(...s))) : ''}</button>`;
+        <b>${s.length ? (lowB(x) ? 'en iyi ' + fmtSec(topOf(x, s)) : x.timed ? fmtSec(sum(s)) : sum(s) + ' tekrar') : ''}</b>${s.length && fytKind(x) ? (q => `<span class="fyt-b ${fytCls(q)}">FYT ${q}</span>`)(fytScore(fytKind(x), fytKind(x) === 'run' ? Math.min(...s) : Math.max(...s))) : ''}</button>`;
     }).join('')}
   </div>
   <div id="rest" class="rest" hidden>
@@ -183,8 +184,10 @@ function fytLiveHTML(k, v) {
     <small>${nx ? `${nx.p} puan için ${fytFmt(k, nx.v)}${u}${nx.p < 100 ? ` · 100 için ${fytFmt(k, fytMax(k))}${u}` : ''}` : '🏅 TAM PUAN'}</small></div>`;
 }
 
-function deltaTag(df) {
-  return `<span class="dt ${df > 0 ? 'up' : df < 0 ? 'down' : 'eq'}">${df > 0 ? '▲' : df < 0 ? '▼' : '='}${df ? Math.abs(df) : ''}</span>`;
+// low: süre düştükçe iyi (koşu); renk iyi/kötüye, ok gerçek yöne göre
+function deltaTag(df, low) {
+  const g = low ? -df : df;
+  return `<span class="dt ${g > 0 ? 'up' : g < 0 ? 'down' : 'eq'}">${df > 0 ? '▲' : df < 0 ? '▼' : '='}${df ? Math.abs(df) : ''}</span>`;
 }
 
 function dayRingSVG(d) {
@@ -213,7 +216,7 @@ function saveSet(el, v) {
   const xpT = gain ? ` <b class="xp-t">+${gain} XP</b>` : '';
   if (x1.L > x0.L) { toast(`⬆ SEVİYE ${x1.L}! ${x1.tier[1]}${xpT}`, {label: 'Geri al', fn: undo}); confetti(); }
   else if (newAch.length) { const o = newAch[0]; toast(`${o.a.ic} Başarım: ${o.a.name} · ${TIERS[o.l - 1]}${xpT}`, {label: 'Geri al', fn: undo}); confetti(); }
-  else if (v > best && best > 0) { toast(`🏆 YENİ REKOR! ${EXM[id].name}: ${v} ${EXM[id].unit}${xpT}`, {label: 'Geri al', fn: undo}); confetti(); }
+  else if (best > 0 && better(EXM[id], v, best)) { toast(`🏆 YENİ REKOR! ${EXM[id].name}: ${v} ${EXM[id].unit}${xpT}`, {label: 'Geri al', fn: undo}); confetti(); }
   else if (isFull(d) && !wasFull) { toast(`⛓ ${needCount(d)}/${needCount(d)}! Bugünün halkası altın oldu.${xpT}`, {label: 'Geri al', fn: undo}); confetti(); }
   else toast(`✓ ${i + 1}. set kaydedildi: ${v} ${EXM[id].unit}${xpT}`, {label: 'Geri al', fn: undo});
   function undo() { Store.removeSet(d, id, i); Log.rest = null; Log.val = v; renderLog(el); }
@@ -238,12 +241,13 @@ function tickSw(target) {
     if (left <= 0) { Log.sw = {phase: 'run', t0: Date.now()}; beep(880, .15); }
     else { t.textContent = left; s.textContent = 'hazırlan'; if (left !== tickSw.last) beep(440, .08); tickSw.last = left; }
   } else {
-    const sec = el / 1000, goal = target ? target + 1 : 60, C = 2 * Math.PI * 96;
+    const low = lowB(EXM[App.ex]), sec = el / 1000, goal = target ? (low ? target - 1 : target + 1) : 60, C = 2 * Math.PI * 96;
     t.textContent = Math.floor(sec);
     arc.setAttribute('stroke-dasharray', `${C * Math.min(1, sec / goal)} ${C}`);
-    const beat = target && sec >= target + 1;
+    const beat = !low && target && sec >= target + 1;
     box.classList.toggle('beat', !!beat);
-    s.textContent = beat ? '🔥 geçtin, devam!' : target ? `hedef ${target + 1} sn` : 'saniye';
+    s.textContent = low ? (target ? (sec < target ? `hedef ≤${target - 1} sn · ${Math.ceil(target - sec)} sn kaldı` : 'hedefi geçti, bitir!') : 'saniye')
+      : beat ? '🔥 geçtin, devam!' : target ? `hedef ${target + 1} sn` : 'saniye';
     if (beat && !tickSw.beeped) { beep(1200, .2); tickSw.beeped = true; }
   }
   if (Log.sw && Log.sw.phase === 'run' && el < 50) tickSw.beeped = false;

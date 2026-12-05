@@ -18,6 +18,7 @@ function openExEditor(editId) {
         <label><input type="radio" name="unit" value="tekrar" ${!e || !e.timed ? 'checked' : ''}> Tekrar sayısı</label>
         <label><input type="radio" name="unit" value="sn" ${e && e.timed ? 'checked' : ''}> Süre (saniye)</label>
       </div>
+      <label class="exf-low"><input type="checkbox" name="lower" ${e && lowB(e) ? 'checked' : ''}> Süre kısaldıkça daha iyi (koşu gibi)</label>
       <div class="exf-btns"><button class="exf-ok">${e ? 'Kaydet' : 'Ekle'}</button><button type="button" class="exf-cancel">Vazgeç</button>${e ? '<button type="button" class="exf-del">🗑 Sil</button>' : ''}</div>
       ${e ? '' : `<small class="muted">Bugünden itibaren tam gün için bu hareket de gerekir (${shown.length + 1}/${shown.length + 1}). Geçmiş günlerin değişmez.</small>`}
     </form>`;
@@ -65,6 +66,10 @@ function openExEditor(editId) {
   if (!f) return;
   f.querySelectorAll('[data-ic]').forEach(b => b.onclick = () => { f.elements.icon.value = b.dataset.ic; });
   f.querySelector('.exf-cancel').onclick = () => openExEditor();
+  // "koşu" yazıp süreyi seçince kutu kendiliğinden işaretlensin; tekrar sayısında anlamı yok
+  const lowSync = ev => { const tm = f.elements.unit.value === 'sn', box = f.elements.lower;
+    box.closest('label').hidden = !tm; if (tm && ev && f.elements.name.value.toLocaleLowerCase('tr').includes('koşu')) box.checked = true; };
+  f.querySelectorAll('[name=unit]').forEach(r => r.onchange = lowSync); f.elements.name.addEventListener('input', lowSync); lowSync();
   const del = f.querySelector('.exf-del');
   if (del) del.onclick = () => {
     const e = EXM[f.dataset.id];
@@ -90,13 +95,13 @@ function openExEditor(editId) {
     if (f.dataset.id) {
       const x = l.find(y => y.id === f.dataset.id);
       if (!!x.timed !== timed && exHasData(x.id) && !confirm('Bu hareketin eski kayıtları var. Birimi değiştirirsen eski sayılar yeni birimle okunur (ör. 20 tekrar → 20 sn). Devam edilsin mi?')) return;
-      Object.assign(x, {name, icon, timed, unit: timed ? 'sn' : 'tekrar'});
+      Object.assign(x, {name, icon, timed, unit: timed ? 'sn' : 'tekrar', lower: timed && f.elements.lower.checked});
       if (!timed) delete x.timed;
     } else {
       const used = new Set(EXALL.map(e => e.color));
       const id = 'x' + Date.now().toString(36);
       l.push({id, name, icon, unit: timed ? 'sn' : 'tekrar', ...(timed ? {timed: true} : {}),
-        color: EX_COLORS.find(c => !used.has(c)) || EX_COLORS[l.length % EX_COLORS.length], from: t});
+        color: EX_COLORS.find(c => !used.has(c)) || EX_COLORS[l.length % EX_COLORS.length], from: t, lower: timed && f.elements.lower.checked});
       App.ex = id; Log.val = null;
     }
     ExList.set(l); openExEditor();
