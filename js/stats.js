@@ -15,23 +15,24 @@ if (window.Chart) {
   // Parmağın altında grafiği kapatmasın: bilgi kartı yerine grafiğin üstünde sabit bir şerit
   Chart.defaults.plugins.tooltip.enabled = false;
   Chart.defaults.plugins.tooltip.external = ({chart, tooltip}) => {
-    const host = chart.canvas.parentNode;
-    let bar = host.previousElementSibling;
+    // şerit grafiğin kutusunun DIŞINDA, hemen üstünde durur (kutu sabit yükseklikte, içine koyunca üstüne biniyordu)
+    const box = chart.canvas.closest('.ch') || chart.canvas.parentNode;
+    let bar = box.previousElementSibling;
     if (!bar || !bar.classList.contains('chart-info')) {
       bar = document.createElement('div');
       bar.className = 'chart-info';
-      bar.style.cssText = 'min-height:3.2em;margin:0 0 6px;padding:6px 10px;border:1px solid #2a3047;border-radius:8px;background:#1d2234;font-size:12px;line-height:1.35;color:#8790ad';
-      bar.textContent = 'Ayrıntı için grafiğe dokun';
-      host.parentNode.insertBefore(bar, host);
+      bar.innerHTML = '<span class="ci-hint">👆 Ayrıntı için grafikte bir noktaya dokun</span>';
+      box.parentNode.insertBefore(bar, box);
     }
     if (tooltip.opacity === 0 || !tooltip.body) return;
     const esc = s => String(s).replace(/[&<>]/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'}[ch]));
     const rows = tooltip.body.map((b, i) => {
       const col = tooltip.labelColors[i];
-      const bg = col && col.backgroundColor && typeof col.backgroundColor === 'string' ? col.backgroundColor : '#8790ad';
-      return `<span style="display:inline-block;margin-right:10px;white-space:nowrap"><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${bg};margin-right:4px"></i>${esc(b.lines.join(' '))}</span>`;
+      const bg = col && typeof col.borderColor === 'string' ? col.borderColor : col && typeof col.backgroundColor === 'string' ? col.backgroundColor : '#8790ad';
+      const line = b.lines.join(' '), k = line.lastIndexOf(': ');
+      return `<span class="ci-r"><i style="background:${bg}"></i>${k > 0 ? `${esc(line.slice(0, k))}<b>${esc(line.slice(k + 2))}</b>` : `<b>${esc(line)}</b>`}</span>`;
     }).join('');
-    bar.innerHTML = `<b style="color:#e8ebf5">${esc((tooltip.title || []).join(' '))}</b><br>${rows}`;
+    bar.innerHTML = `<div class="ci-t">${esc((tooltip.title || []).join(' '))}</div><div class="ci-rows">${rows}</div>`;
   };
   Chart.defaults.maintainAspectRatio = false;
 }

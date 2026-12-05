@@ -25,6 +25,7 @@ function renderLog(el) {
   const n = sets.length, target = prev[n];
   const best = bestEver(e.id, d), tot = sum(sets), ptot = sum(prev);
   const mx = Math.max(1, ...sets, ...prev);
+  const fk = fytKind(e), fb = fk && sets.length ? fytScore(fk, fk === 'run' ? Math.min(...sets) : Math.max(...sets)) : null;
 
   el.innerHTML = `
   <div class="log-head">
@@ -83,6 +84,7 @@ function renderLog(el) {
         <button data-d="5" class="st-s">+5</button>
       </div>
       <div class="unit">${e.unit}</div>
+      ${fk ? `<div class="fyt-live" id="fytLive">${fytLiveHTML(fk, Log.val)}</div>` : ''}
       ${prev.length || sets.length ? `<div class="quick">${[...new Set([...prev, ...sets])].sort((a, b) => a - b).map(v => `<button data-v="${v}">${v}</button>`).join('')}</div>` : ''}
       <button class="${e.timed ? 'mid-btn' : 'big-btn'}" id="save">✓ SETİ KAYDET</button>
       <div class="rest-pick">Dinlenme: ${[30, 60, 90, 120].map(s => `<button data-r="${s}" class="${Log.restLen === s ? 'on' : ''}">${s} sn</button>`).join('')}</div>
@@ -94,17 +96,19 @@ function renderLog(el) {
         <div><span>Set</span><b>${n}</b></div>
         <div><span>En iyi set</span><b>${n ? Math.max(...sets) : '—'}</b></div>
         <div><span>Rekor</span><b>${Math.max(best, ...sets) || '—'}</b></div>
+        ${fk ? `<div><span>FYT</span><b class="fyt-c ${fb === null ? '' : fytCls(fb)}">${fb === null ? '—' : fb}</b></div>` : ''}
       </div>
       <div class="sl-cmp"><i class="now"></i>bugün <i class="was"></i>geçen sefer ${ls ? `(${fmtD(ls)})` : ''}</div>
       <div class="rows">
         ${Array.from({length: Math.max(n, prev.length)}, (_, i) => {
           const v = sets[i], p = prev[i], pr = v !== undefined && v > best;
-          return `<div class="row ${v === undefined ? 'empty' : ''}">
+          return `<div class="row ${v === undefined ? 'empty' : ''} ${fk ? 'fy' : ''}">
             <span class="r-n">${i + 1}</span>
             <div class="r-bars">
               <div class="b now" style="width:${(v || 0) / mx * 100}%"><em>${v !== undefined ? (e.timed ? fmtSec(v) : v) : ''}${pr ? ' 🏆' : ''}</em></div>
               <div class="b was" style="width:${(p || 0) / mx * 100}%"></div>
             </div>
+            ${fk ? `<span class="fyt-b ${v === undefined ? '' : fytCls(fytScore(fk, v))}">${v === undefined ? '' : fytScore(fk, v)}</span>` : ''}
             <span class="r-d">${v !== undefined && p !== undefined ? deltaTag(v - p) : v === undefined ? '<small>bekliyor</small>' : '<small>ekstra</small>'}</span>
             ${v !== undefined ? `<button class="r-x" data-i="${i}" title="Sil">✕</button>` : '<span></span>'}
           </div>`;
@@ -120,7 +124,7 @@ function renderLog(el) {
       return `<button class="card ds ${s.length ? '' : 'off'}" data-ex="${x.id}" style="--c:${x.color}">
         <div class="ds-h">${x.icon} ${x.name}</div>
         <div class="ds-s">${s.length ? s.map(v => `<i>${v}</i>`).join('') : '<span class="muted">yapılmadı</span>'}</div>
-        <b>${s.length ? (x.timed ? fmtSec(sum(s)) : sum(s) + ' tekrar') : ''}</b></button>`;
+        <b>${s.length ? (x.timed ? fmtSec(sum(s)) : sum(s) + ' tekrar') : ''}</b>${s.length && fytKind(x) ? (q => `<span class="fyt-b ${fytCls(q)}">FYT ${q}</span>`)(fytScore(fytKind(x), fytKind(x) === 'run' ? Math.min(...s) : Math.max(...s))) : ''}</button>`;
     }).join('')}
   </div>
   <div id="rest" class="rest" hidden>
@@ -132,12 +136,13 @@ function renderLog(el) {
 
   // olaylar
   const $ = s => el.querySelector(s), val = $('#val');
+  const live = () => { const b = $('#fytLive'); if (b) b.innerHTML = fytLiveHTML(fk, +val.value || 0); };
   el.querySelectorAll('.nav-day').forEach(b => b.onclick = () => { App.day = addDays(d, +b.dataset.step); Log.val = null; renderLog(el); });
   $('#pickDay').onchange = ev => { if (ev.target.value && ev.target.value <= t) { App.day = ev.target.value; Log.val = null; renderLog(el); } };
   el.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => { if (Log.sw) return; App.ex = b.dataset.ex; Log.val = null; renderLog(el); });
-  el.querySelectorAll('.stepper button').forEach(b => b.onclick = () => { val.value = Math.max(1, (+val.value || 0) + +b.dataset.d); Log.val = +val.value; });
-  el.querySelectorAll('.quick button').forEach(b => b.onclick = () => { val.value = b.dataset.v; Log.val = +val.value; });
-  val.oninput = () => Log.val = +val.value;
+  el.querySelectorAll('.stepper button').forEach(b => b.onclick = () => { val.value = Math.max(1, (+val.value || 0) + +b.dataset.d); Log.val = +val.value; live(); });
+  el.querySelectorAll('.quick button').forEach(b => b.onclick = () => { val.value = b.dataset.v; Log.val = +val.value; live(); });
+  val.oninput = () => { Log.val = +val.value; live(); };
   val.onkeydown = ev => { if (ev.key === 'Enter') saveSet(el); };
   val.onfocus = () => val.select();
   $('#save').onclick = () => saveSet(el);
@@ -156,6 +161,14 @@ function renderLog(el) {
   $('#restAdd').onclick = () => { if (Log.rest) Log.rest += 15000; };
   if (Log.sw) { $('#swBtn').textContent = '■ BİTİR'; tickSw(target); }
   tickRest();
+}
+
+// giriş kutusunun altında: bu sayı FYT'de kaç puan, bir üst puan ve tam puan için ne lazım
+function fytLiveHTML(k, v) {
+  if (!(v > 0)) return `<span>FYT ${FYT_NAME[k]}</span>`;
+  const p = fytScore(k, v), nx = fytNext(k, v), u = k === 'run' ? '' : ' tekrar';
+  return `<span class="fyt-b big ${fytCls(p)}">${p}</span><div><b>${fytFmt(k, v)}${u} = ${p} puan</b>${p < FYT_PASS ? ' · <em class="down">geçmez</em>' : ''}
+    <small>${nx ? `${nx.p} puan için ${fytFmt(k, nx.v)}${u}${nx.p < 100 ? ` · 100 için ${fytFmt(k, fytMax(k))}${u}` : ''}` : '🏅 TAM PUAN'}</small></div>`;
 }
 
 function deltaTag(df) {

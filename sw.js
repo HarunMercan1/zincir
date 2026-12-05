@@ -1,12 +1,12 @@
 // Çevrimdışı çalışma: önce önbellekten aç, arkada güncelle.
 // Siteyi güncelleyince CACHE adını değiştir ki eski dosyalar temizlensin.
-const CACHE = 'zincir-v49';
+const CACHE = 'zincir-v50';
 const ASSETS = [
   './', './index.html', './manifest.json',
-  './css/style.css?v=49',
+  './css/style.css?v=50',
   './vendor/chart.umd.min.js',
-  './js/data.js?v=49', './js/chain.js?v=49', './js/log.js?v=49', './js/stats.js?v=49', './js/stats2.js?v=49',
-  './js/gamify.js?v=49', './js/backup.js?v=49', './js/sync.js?v=49', './js/exedit.js?v=49', './js/app.js?v=49',
+  './js/data.js?v=50', './js/fyt.js?v=50', './js/chain.js?v=50', './js/log.js?v=50', './js/stats.js?v=50', './js/stats2.js?v=50',
+  './js/gamify.js?v=50', './js/backup.js?v=50', './js/sync.js?v=50', './js/exedit.js?v=50', './js/app.js?v=50',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
 ];
 

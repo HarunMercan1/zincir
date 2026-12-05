@@ -560,3 +560,28 @@ body.locked{overflow:hidden}
 .exf-ok{flex:1;padding:11px;border-radius:10px;font-weight:800;background:linear-gradient(135deg,var(--fire),#ff9a2a);color:#1a0a00}
 .exf-cancel{padding:11px 14px;border-radius:10px;background:var(--card3)}
 .exf small{font-size:12px}
+
+/* grafik bilgi şeridi: grafiğin üstünde, sabit yükseklikte (sayfa zıplamasın) */
+.chart-info{min-height:58px;margin:0 0 8px;padding:8px 12px;border:1px solid #2a3047;border-radius:10px;background:#141826;font-size:12.5px;line-height:1.4;color:var(--mute);display:flex;flex-direction:column;justify-content:center;gap:4px}
+.chart-info .ci-hint{font-size:12px}
+.chart-info .ci-t{font-weight:700;color:var(--text);font-size:13px}
+.chart-info .ci-rows{display:flex;flex-wrap:wrap;gap:4px 14px}
+.chart-info .ci-r{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.chart-info .ci-r i{width:9px;height:9px;border-radius:3px;flex:none}
+.chart-info .ci-r b{color:var(--text);margin-left:4px}
+/* FYT puanı */
+.sl-h{grid-template-columns:repeat(auto-fit,minmax(64px,1fr))}
+.row.fy{grid-template-columns:30px 1fr 40px 52px 30px}
+.fyt-b{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:24px;padding:0 7px;border-radius:8px;font-size:12px;font-weight:800;background:#2a3047;color:var(--mute)}
+.fyt-b:empty{background:none}
+.fyt-b.fail{background:#3a1d22;color:#fb7185}
+.fyt-b.pass{background:#3a2f17;color:#fbbf24}
+.fyt-b.good{background:#163a2c;color:#34d399}
+.fyt-b.max{background:linear-gradient(135deg,#ffd166,#ff8a1f);color:#1a1205}
+.fyt-b.big{min-width:52px;height:44px;font-size:22px;border-radius:12px;font-family:var(--num);letter-spacing:.5px}
+.fyt-c.fail{color:#fb7185}.fyt-c.pass{color:#fbbf24}.fyt-c.good{color:#34d399}.fyt-c.max{color:#ffd166}
+.fyt-live{display:flex;align-items:center;gap:12px;margin:12px auto 4px;padding:10px 14px;background:var(--card2);border:1px solid #2a3047;border-radius:14px;text-align:left;max-width:360px;font-size:14px}
+.fyt-live div{display:flex;flex-direction:column;gap:2px}
+.fyt-live small{color:var(--mute);font-size:12px}
+.fyt-live em{font-style:normal}
+.ds .fyt-b{margin-left:8px;vertical-align:middle}
