@@ -18,6 +18,7 @@ function render() {
   if (App.tab === 'chain') renderChainTab(el);
   if (App.tab === 'log') renderLog(el);
   if (App.tab === 'stats') renderStats(el);
+  if (App.tab === 'fyt') renderFyt(el);
 }
 
 function updatePills() {

@@ -41,3 +41,87 @@ const fytMax = kind => kind === 'run' ? 70 : FYT_TABLES[kind][0][0];
 const fytFmt = (kind, v) => kind === 'run' ? `${Math.floor(v / 60)}:${pad(v % 60)}` : `${v}`;
 // puan rozeti rengi: geçmedi / geçti / iyi / tam
 const fytCls = p => p >= 100 ? 'max' : p >= 70 ? 'good' : p >= FYT_PASS ? 'pass' : 'fail';
+
+/* ================= FYT SEKMESİ ================= */
+const FYT_ORDER = ['sit', 'push', 'run'];   // sınavdaki sıra
+const FYT_IC = {sit: '🔄', push: '💪', run: '🏃'};
+let fytCharts = [];
+
+// bir testin kayıtlardan özeti
+function fytInfo(kind) {
+  const e = EXALL.find(x => fytKind(x) === kind);
+  if (!e) return {kind, e: null};
+  const pick = s => kind === 'run' ? Math.min(...s) : Math.max(...s);
+  const ses = exDays(e.id).map(d => { const v = pick(Store.sets(d, e.id)); return {d, v, p: fytScore(kind, v)}; });
+  if (!ses.length) return {kind, e, ses};
+  const best = ses.reduce((a, b) => (kind === 'run' ? b.v < a.v : b.v > a.v) ? b : a);
+  const last = ses[ses.length - 1];
+  // gidiş: son 30 gündeki antrenmanların en iyi setine doğru çizgi → tam puana kaç gün
+  const t = today(), rec = ses.filter(x => diffDays(x.d, t) <= 30);
+  let eta = null;
+  if (rec.length >= 4 && best.p < 100) {
+    const xs = rec.map(x => diffDays(rec[0].d, x.d)), ys = rec.map(x => x.v), mx = avg(xs), my = avg(ys);
+    const den = sum(xs.map(x => (x - mx) ** 2)), m = den ? sum(xs.map((x, i) => (x - mx) * (ys[i] - my))) / den : 0;
+    const gain = kind === 'run' ? -m : m;   // koşuda süre düşmeli
+    if (gain > 0.02) { const days = Math.ceil(Math.abs(fytMax(kind) - best.v) / gain); if (days <= 365) eta = {days, perWeek: gain * 7}; }
+  }
+  return {kind, e, ses, best, last, eta};
+}
+
+function renderFyt(el) {
+  fytCharts.forEach(c => c.destroy()); fytCharts = [];
+  const info = FYT_ORDER.map(fytInfo), has = info.filter(i => i.best);
+  const tot = sum(has.map(i => i.best.p)), passN = has.filter(i => i.best.p >= FYT_PASS).length;
+  const missing = info.filter(i => !i.e);
+  el.innerHTML = `
+  <div class="card fyt-hero">
+    <div class="fh-score"><span>Toplam (en iyi setlerinle)</span><b>${tot}</b><small>/ 300</small></div>
+    <div class="fh-tests">${info.map(i => `<div class="fh-t ${i.best ? fytCls(i.best.p) : 'none'}"><span>${FYT_IC[i.kind]} ${FYT_NAME[i.kind]}</span><b>${i.best ? i.best.p : '—'}</b></div>`).join('')}</div>
+    <div class="fh-pass ${passN >= 2 ? 'ok' : 'no'}">${passN >= 2 ? `✓ Şu anki derecelerinle FYT'yi geçiyorsun (${passN}/3 test barajın üstünde)` : `✗ Geçmek için 3 testin en az 2'sinde ${FYT_PASS}+ puan lazım (şu an ${passN}/3)`}</div>
+  </div>
+
+  <div class="fyt-cards">${info.map(fytCardHTML).join('')}</div>
+
+  ${has.length ? `<h2>Gidişat</h2>
+  <div class="card chc"><p class="how">Her nokta o antrenmandaki en iyi setinin FYT puanı. Kırmızı kesik çizgi geçme barajı (${FYT_PASS}).</p>
+    <div class="ch h300"><div class="chi"><canvas id="cFyt"></canvas></div></div></div>` : ''}
+
+  <h2>Kurallar</h2>
+  <div class="card fyt-rules">
+    <p>⏱ Mekik ve şınav <b>2 dakika</b>, tek set. Buradaki puan en iyi setine göre hesaplanıyor; gerçeğe en yakın sonuç için arada bir 2 dakikalık deneme seti gir.</p>
+    <p>📋 Sıra: mekik → şınav → 400 m koşu. Bir testi geçmek için en az <b>${FYT_PASS} puan</b>, FYT'yi geçmek için 3 testin <b>en az 2'si</b>. İki testten kalan sonrakine giremez.</p>
+    <p>🔁 Kalınan testte 1 kez itiraz/tekrar hakkı var. 0 ile −15°C arasında koşu derecesinden 2 sn düşülür.</p>
+    <p>📊 FYT sıralama puanının <b>%10</b>'u (KPSS %65, mülakat %25).</p>
+    ${missing.length ? `<p class="muted">${missing.map(i => FYT_NAME[i.kind]).join(', ')} için hareket yok. ${missing.some(i => i.kind === 'run') ? '400 m koşuyu takip etmek için "Hareketleri düzenle"den adında <b>koşu</b> geçen, <b>süre (saniye)</b> birimli bir hareket ekle.' : ''}</p>` : ''}
+  </div>`;
+
+  if (!has.length || !window.Chart) return;
+  const days = [...new Set(has.flatMap(i => i.ses.map(x => x.d)))].sort();
+  const COL = {sit: '#34d399', push: '#f472b6', run: '#fbbf24'};
+  const ds = has.map(i => { const m = Object.fromEntries(i.ses.map(x => [x.d, x.p]));
+    return {label: FYT_NAME[i.kind], data: days.map(d => m[d] ?? null), borderColor: i.e.color || COL[i.kind], backgroundColor: i.e.color || COL[i.kind],
+      spanGaps: true, tension: .3, borderWidth: 3, pointRadius: 4}; });
+  ds.push({label: 'Baraj', data: days.map(() => FYT_PASS), borderColor: '#fb7185', borderDash: [5, 5], borderWidth: 1.5, pointRadius: 0});
+  fytCharts.push(new Chart(document.getElementById('cFyt'), {type: 'line', data: {labels: days.map(fmtD), datasets: ds},
+    options: {interaction: {intersect: false, mode: 'index'}, plugins: {legend: {position: 'bottom'}, tooltip: {callbacks: {label: c => `${c.dataset.label}: ${c.raw === null ? '—' : c.raw + ' puan'}`}}},
+      scales: {x: {grid: {display: false}, ticks: {maxTicksLimit: 8}}, y: {min: 0, max: 100, ticks: {stepSize: 20}, title: {display: true, text: 'puan'}}}}}));
+}
+
+function fytCardHTML(i) {
+  const k = i.kind, u = k === 'run' ? '' : ' tekrar', nm = `${FYT_IC[k]} ${FYT_NAME[k]}`;
+  if (!i.e) return `<div class="card fyt-card off"><div class="fc-h">${nm}</div><p class="muted">Bu test için hareket yok.</p></div>`;
+  if (!i.best) return `<div class="card fyt-card off" style="--c:${i.e.color}"><div class="fc-h">${nm}</div><p class="muted">Henüz kayıt yok. ${i.e.name} setlerini girince puanın burada çıkar.</p></div>`;
+  const b = i.best, nx = fytNext(k, b.v), lastDiff = i.last.d !== b.d;
+  const need = k === 'run' ? b.v - fytMax(k) : fytMax(k) - b.v;
+  return `<div class="card fyt-card" style="--c:${i.e.color}">
+    <div class="fc-h">${nm}<span class="fyt-b big ${fytCls(b.p)}">${b.p}</span></div>
+    <div class="fc-best">En iyi: <b>${fytFmt(k, b.v)}${u}</b> <small>${fmtD(b.d)}</small></div>
+    <div class="fc-bar"><i style="width:${b.p}%"></i><span style="left:${FYT_PASS}%"></span></div>
+    <div class="fc-rows">
+      ${b.p >= 100 ? '<div>🏅 <b>Tam puan!</b> Bunu koru.</div>' : `<div>🎯 100 puan için <b>${fytFmt(k, fytMax(k))}${u}</b> · ${k === 'run' ? `${need} sn daha hızlı` : `${need} tekrar daha`}</div>`}
+      ${nx && nx.p < 100 ? `<div>⬆ Sıradaki: <b>${fytFmt(k, nx.v)}${u}</b> = ${nx.p} puan</div>` : ''}
+      ${lastDiff ? `<div>🕑 Son antrenman (${fmtD(i.last.d)}): ${fytFmt(k, i.last.v)}${u} = ${i.last.p} puan</div>` : ''}
+      ${i.eta ? `<div>📈 Bu gidişle (haftada ~${i.eta.perWeek.toFixed(1)}${k === 'run' ? ' sn' : u}) tam puan <b>${fmtD(addDays(today(), i.eta.days))}</b> civarı</div>` : ''}
+    </div>
+  </div>`;
+}
