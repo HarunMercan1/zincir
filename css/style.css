@@ -778,3 +778,23 @@ h2::after{background:var(--line)}
   .eh-big + .eh-big{border-left:1px solid var(--line)}
   .eh-ic + .eh-main + .eh-big{padding-left:0}
 }
+
+/* --- v2: Başarım --- */
+.lvl-hero{background:var(--card);padding:18px}
+.lvl-badge{filter:none;animation:none}
+.xp-bar i{box-shadow:none}
+.xp-split .tot{background:var(--card2);border-color:#5b3a14}
+.metal.on i{box-shadow:none}
+.metal.cur{box-shadow:none;transform:none}
+.ach:not(.t0){background:var(--card);border-color:color-mix(in srgb,var(--tc) 40%,var(--line))}
+.ach-ic{filter:none}
+.pips i.on{box-shadow:none}
+
+/* --- v2: FYT --- */
+.fyt-hero{background:var(--card);padding:16px;gap:12px}
+.fh-score b{font-size:56px}
+.fh-t{padding:8px 10px}
+.fh-t b{font-size:26px}
+.fyt-cards{gap:8px;margin-top:10px}
+.fyt-card{border-left-width:3px;padding:14px;gap:8px}
+.fc-bar{height:8px}
