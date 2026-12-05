@@ -28,15 +28,12 @@ function renderLog(el) {
   const fk = fytKind(e), fb = fk && sets.length ? fytScore(fk, fk === 'run' ? Math.min(...sets) : Math.max(...sets)) : null;
 
   el.innerHTML = `
-  <div class="log-head">
-    <button class="nav-day" data-step="-1">‹</button>
-    <div class="log-day">
-      <b>${d === t ? 'Bugün' : d === addDays(t, -1) ? 'Dün' : fmtD(d)}</b>
-      <span>${fmtLong(d)}</span>
-    </div>
-    <button class="nav-day" data-step="1" ${d >= t ? 'disabled' : ''}>›</button>
-    <label class="pick">📅<input type="date" id="pickDay" value="${d}" max="${t}"></label>
-    <div class="day-badge ${dayState(d)}">${dayRingSVG(d)}<div><b>${doneCount(d)}/${needCount(d)}</b><span>${isFull(d) ? 'Altın halka!' : 'hareket'}</span></div></div>
+  <div class="lh">
+    <button class="nav-day" data-step="-1" aria-label="Önceki gün">‹</button>
+    <label class="lh-day"><b>${d === t ? 'Bugün' : d === addDays(t, -1) ? 'Dün' : fmtD(d)}</b><span>${dateOf(d).toLocaleDateString('tr-TR', {day: 'numeric', month: 'long', weekday: 'short'})}</span>
+      <input type="date" id="pickDay" value="${d}" max="${t}" aria-label="Gün seç"></label>
+    <button class="nav-day" data-step="1" ${d >= t ? 'disabled' : ''} aria-label="Sonraki gün">›</button>
+    <div class="lh-prog ${dayState(d)}" title="${isFull(d) ? 'Altın halka!' : 'bugün yapılan hareket'}">${dayRingSVG(d)}<b>${doneCount(d)}/${needCount(d)}</b></div>
   </div>
 
   <div class="ex-tabs">
@@ -46,21 +43,17 @@ function renderLog(el) {
       const p = xp && !xlow ? Math.min(1, xt / xp) : (xt ? 1 : 0);
       return `<button class="ex-tab ${x.id === e.id ? 'on' : ''} ${xt ? 'done' : ''}" data-ex="${x.id}" style="--c:${x.color}">
         <span class="ex-ic">${x.icon}</span>
-        <span class="ex-n">${x.name}${exStreakInfo(x.id).cur ? ` <em class="ex-st">🔥${exStreakInfo(x.id).cur}</em>` : ''}</span>
-        <span class="ex-v">${xt ? (x.timed ? fmtSec(xt) : xt) : '—'}${xt && xp && better(x, xt, xp) ? ' 🏆' : ''}</span>
+        <span class="ex-tx"><span class="ex-n">${x.name}</span><span class="ex-v">${xt ? (x.timed ? fmtSec(xt) : xt) : '—'}${xt && xp && better(x, xt, xp) ? ' 🏆' : ''}</span></span>
         <span class="ex-bar"><i style="width:${p * 100}%"></i></span>
         ${xt ? '<span class="ex-ok">✓</span>' : ''}
       </button>`;
     }).join('')}
-    <button class="ex-tab ex-edit" id="exEdit"><span class="ex-ic">⚙️</span><span class="ex-n">Hareketleri düzenle</span><span class="ex-v">＋ ekle</span></button>
+    <button class="ex-tab ex-edit" id="exEdit" aria-label="Hareketleri düzenle"><span class="ex-ic">⚙️</span><span class="ex-tx"><span class="ex-n">Düzenle</span><span class="ex-v">sıra · ekle</span></span></button>
   </div>
 
   <div class="log-grid" style="--c:${e.color}">
     <div class="card entry">
-      <div class="entry-h">
-        <span class="entry-ic">${e.icon}</span>
-        <div><b>${e.name}</b><span>${n + 1}. set</span></div>
-      </div>
+      <div class="entry-h"><b>${e.icon} ${e.name}</b><span>${n + 1}. SET</span></div>
       <div class="target">${target !== undefined
         ? `Geçen sefer (${fmtD(ls)}) ${n + 1}. set: <b>${F(target)}</b> → geçmek için <b class="c">${low ? `${F(target - 1)} ve altı` : `${target + 1}+`}</b>`
         : ls ? `Geçen sefer ${prev.length} set yapmıştın. Bu ekstra set! 💪` : 'İlk kayıt, referans yok.'}</div>
@@ -173,6 +166,10 @@ function renderLog(el) {
   $('#restSkip').onclick = () => { Log.rest = null; tickRest(); };
   $('#restAdd').onclick = () => { if (Log.rest) Log.rest += 15000; };
   if (Log.sw) { $('#swBtn').textContent = '■ BİTİR'; tickSw(target); }
+  // seçili hareket çipi yatay şeritte görünür olsun (sayfayı kaydırmadan)
+  const strip = $('.ex-tabs'), on = $('.ex-tab.on');
+  if (strip && on) { const l = on.offsetLeft - strip.offsetLeft, r = l + on.offsetWidth;
+    if (l < strip.scrollLeft || r > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = l - 16; }
   tickRest();
 }
 
