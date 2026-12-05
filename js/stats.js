@@ -105,7 +105,7 @@ function renderOverview(el) {
   const secs = sum(days.flatMap(d => EXALL.filter(e => e.timed).flatMap(e => Store.sets(d, e.id))));
   const byWd = WD.map((_, i) => days.filter(d => wdIdx(d) === i));
   const topWd = byWd.map((a, i) => [a.length, i]).sort((a, b) => b[0] - a[0])[0];
-  const prog = EX.map(e => {
+  const prog = exCore().map(e => {
     let s = series(e.id); const L = s[s.length - 1];
     if (L && L.d === t && s.length > 1 && L.s.length < s[s.length - 2].s.length) s = s.slice(0, -1); // bugün devam ediyor
     if (s.length < 2) return {e, p: null, s};
@@ -124,10 +124,10 @@ function renderOverview(el) {
   let prCount = 0;
   const prs7 = EX.map(e => { let best = 0, last = null; exDays(e.id).forEach(d => { const m = topOf(e, Store.sets(d, e.id)); if (!best || better(e, m, best)) { if (best && diffDays(d, t) < 7) { prCount++; last = m; } best = m; } }); return last ? `<b style="color:${e.color}">${e.name}</b> ${fmtU(e.id, last)}` : null; }).filter(Boolean);
   ins.push(prCount ? ['gold', `Son 7 günde <b>${prCount} rekor</b> 🏆 · ${prs7.join(' · ')}`] : ['mid', 'Son 7 günde yeni rekor yok. Küçük bir artış bile yeter.']);
-  const weak = EX.map(e => ({e, s: exStreakInfo(e.id)})).sort((a, b) => a.s.cur - b.s.cur || b.s.breaks - a.s.breaks)[0];
-  const strong = EX.map(e => ({e, s: exStreakInfo(e.id)})).sort((a, b) => b.s.cur - a.s.cur)[0];
+  const weak = exCore().map(e => ({e, s: exStreakInfo(e.id)})).sort((a, b) => a.s.cur - b.s.cur || b.s.breaks - a.s.breaks)[0];
+  const strong = exCore().map(e => ({e, s: exStreakInfo(e.id)})).sort((a, b) => b.s.cur - a.s.cur)[0];
   if (weak && strong && weak.e !== strong.e) ins.push([weak.s.cur ? 'mid' : 'bad', `En sağlam zincir <b style="color:${strong.e.color}">${strong.e.name}</b> (${strong.s.cur} gün), en zayıfı <b style="color:${weak.e.color}">${weak.e.name}</b> (${weak.s.cur} gün${weak.s.breaks ? `, ${weak.s.breaks} kırılma` : ''}).`]);
-  EX.forEach(e => { const A = exAnalysis(e.id); if (A.plateau) ins.push(['bad', `⏸ <b style="color:${e.color}">${e.name}</b> ${A.since} antrenmandır rekor kırmadı. ${plateauTip(e)}`]); });
+  exCore().forEach(e => { const A = exAnalysis(e.id); if (A.plateau) ins.push(['bad', `⏸ <b style="color:${e.color}">${e.name}</b> ${A.since} antrenmandır rekor kırmadı. ${plateauTip(e)}`]); });
   if (bestProg) ins.push(['good', `En çok gelişen hareket <b style="color:${bestProg.e.color}">${bestProg.e.name}</b>: ilk antrenmanlara göre <b>%${bestProg.p}</b> ${bestProg.p >= 0 ? 'artış' : 'düşüş'}.`]);
 
   el.innerHTML = `

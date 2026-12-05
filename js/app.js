@@ -39,6 +39,7 @@ function toast(html, action) {
 }
 
 Store.load();
+ensureRun();
 Store.listeners.push(() => { if (App.tab !== 'log') render(); });
 document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => show(b.dataset.tab));
 if (DEMO) document.getElementById('demo').hidden = false;

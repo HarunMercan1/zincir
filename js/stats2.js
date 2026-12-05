@@ -46,7 +46,7 @@ const signed = (v, f = x => x) => (v >= 0 ? '+' : '−') + f(Math.abs(v));
 
 function levelHTML() {
   return `<h2>Seviyen</h2>
-  <div class="lvls">${EX.map(e => { const A = exAnalysis(e.id), L = A.lvl; return `<div class="card lvl" style="--c:${e.color}">
+  <div class="lvls">${exCore().map(e => { const A = exAnalysis(e.id), L = A.lvl; return `<div class="card lvl" style="--c:${e.color}">
     <div class="lvl-h"><span>${e.icon} ${e.name}</span><b>${LEVEL_N[L.lv]}</b></div>
     <div class="lvl-pips">${LEVEL_N.slice(1).map((_, i) => `<i><u style="width:${i < L.lv ? 100 : i === L.lv ? Math.round(L.p * 100) : 0}%"></u></i>`).join('')}</div>
     <small>En iyi set <b>${L.best ? fmtU(e.id, L.best) : '—'}</b>${L.hi ? ` · ${LEVEL_N[L.lv + 1]} için <b>${fmtU(e.id, L.hi - L.best)}</b> daha` : ' · zirvedesin'}</small>
@@ -58,7 +58,7 @@ function levelHTML() {
 }
 
 function powerHTML() {
-  const rows = EX.map(e => ({e, A: exAnalysis(e.id)})).filter(r => r.A.n);
+  const rows = exCore().map(e => ({e, A: exAnalysis(e.id)})).filter(r => r.A.n);
   if (!rows.length) return '';
   return `<h2>Güç ve dayanıklılık</h2>
   <div class="card tbl-wrap"><p class="how"><b>Güç</b> = ilk setin (dinçken ne yapabildiğin). <b>Dayanıklılık</b> = sonraki setlerde ilk setin yüzde kaçını koruyabildiğin. Oklar ilk antrenmanlarına göre değişim. %70'in altındaki koruma, setler arası düşüşün sert olduğunu gösterir.</p>
@@ -75,15 +75,15 @@ function ovExtraHTML(all = workedDays()) {
   const t = today(), cw = addDays(t, -wdIdx(t));
   const weeks = weekList(10).filter((w, i, arr) => all.some(d => inWeek(d, w)) || i === arr.length - 1);
   const mk = ds => ({n: ds.length, full: ds.filter(isFull).length,
-    tot: Object.fromEntries(EX.map(e => [e.id, sum(ds.map(d => total(d, e.id)))]))});
+    tot: Object.fromEntries(exCore().map(e => [e.id, sum(ds.map(d => total(d, e.id)))]))});
   const rows = weeks.map(w => ({w, ...mk(all.filter(d => inWeek(d, w)))}));
   // bu hafta henüz bitmedi: geçen haftanın aynı noktasıyla kıyasla
   const curRow = rows.find(r => r.w === cw);
   if (curRow) curRow.cmp = mk(all.filter(d => d >= addDays(cw, -7) && d <= addDays(t, -7)));
-  const maxT = Object.fromEntries(EX.map(e => [e.id, Math.max(1, ...rows.map(r => r.tot[e.id]))]));
+  const maxT = Object.fromEntries(exCore().map(e => [e.id, Math.max(1, ...rows.map(r => r.tot[e.id]))]));
 
   // rekorlar
-  const prs = EX.map(e => {
+  const prs = exCore().map(e => {
     let best = 0, bd = '', cnt = 0, lastPR = '';
     exDays(e.id).forEach(d => Store.sets(d, e.id).forEach(v => { if (v > best) { if (best) { cnt++; lastPR = d; } best = v; bd = d; } }));
     const bestDay = exDays(e.id).map(d => ({d, v: total(d, e.id)})).sort((a, b) => b.v - a.v)[0];
@@ -93,11 +93,11 @@ function ovExtraHTML(all = workedDays()) {
   return `
   <h2>Haftalık özet</h2>
   <div class="card tbl-wrap"><p class="how">Her satır bir hafta. Hareket sütunlarında o haftanın toplamı, yanında bir önceki haftaya göre fark (bu hafta için: geçen haftanın aynı noktasına göre). Renk koyulaştıkça o hareketin en iyi haftasına yaklaşıyorsun.</p>
-  <table class="tbl htbl"><thead><tr><th>Hafta</th><th>Gün</th><th>Tam</th>${EX.map(e => `<th style="color:${e.color}">${e.icon} ${e.name}</th>`).join('')}</tr></thead>
+  <table class="tbl htbl"><thead><tr><th>Hafta</th><th>Gün</th><th>Tam</th>${exCore().map(e => `<th style="color:${e.color}">${e.icon} ${e.name}</th>`).join('')}</tr></thead>
   <tbody>${[...rows].reverse().map((r, i, arr) => { const p = r.cmp || arr[i + 1]; return `<tr class="${r.w === cw ? 'cur' : ''}">
     <td><b>${wkLabel(r.w)}</b>${r.w === cw ? ' <small>bu hafta</small>' : ''}</td>
     <td>${r.n}<small>/7</small></td><td>${r.full ? '⭐'.repeat(Math.min(r.full, 7)) : '—'}</td>
-    ${EX.map(e => `<td style="${heatBg(r.tot[e.id], maxT[e.id], e.color)}"><b>${r.tot[e.id] ? fmtV(e.id, r.tot[e.id]) : '—'}</b> ${p ? dTag(r.tot[e.id], p.tot[e.id]) : ''}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>
+    ${exCore().map(e => `<td style="${heatBg(r.tot[e.id], maxT[e.id], e.color)}"><b>${r.tot[e.id] ? fmtV(e.id, r.tot[e.id]) : '—'}</b> ${p ? dTag(r.tot[e.id], p.tot[e.id]) : ''}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>
 
   <h2>Rekor tablosu</h2><div class="card tbl-wrap"><table class="tbl">
       <thead><tr><th>Hareket</th><th>Rekor set</th><th>En iyi gün</th><th>Kırılan</th><th>Son rekor</th></tr></thead>
@@ -234,7 +234,7 @@ function milestoneHTML(e) {
 
 /* ---------- GENEL SAYFA: hareket durumu, son rekorlar, aylık kıyas ---------- */
 function exStatusHTML() {
-  const rows = EX.map(e => {
+  const rows = exCore().map(e => {
     const id = e.id, ds = exDays(id); if (!ds.length) return null;
     const best = Math.max(...ds.flatMap(d => Store.sets(d, id))), lastD = ds[ds.length - 1];
     const form = Math.round(Math.max(...Store.sets(lastD, id)) / best * 100);
@@ -253,7 +253,7 @@ function exStatusHTML() {
 }
 
 function recentPRsHTML() {
-  const t = today(), all = EX.flatMap(e => prHistory(e.id).filter(r => r.gain !== null).map(r => ({...r, e}))).sort((a, b) => b.d.localeCompare(a.d)).slice(0, 10);
+  const t = today(), all = exCore().flatMap(e => prHistory(e.id).filter(r => r.gain !== null).map(r => ({...r, e}))).sort((a, b) => b.d.localeCompare(a.d)).slice(0, 10);
   if (!all.length) return `<div class="card"><p class="how">Henüz kırılmış rekor yok. İlk antrenman gününden sonraki her yeni en iyi set burada listelenecek.</p></div>`;
   return `<div class="card tbl-wrap"><p class="how">Tüm hareketlerde tek sette kırdığın son rekorlar, yeniden eskiye.</p>
     <table class="tbl"><thead><tr><th>Tarih</th><th>Hareket</th><th>Rekor</th><th>Artış</th></tr></thead>
@@ -268,7 +268,7 @@ function monthCmpHTML() {
   const stat = (a, b) => {
     const ds = workedDays().filter(d => d >= a && d <= b);
     const v = timed => sum(ds.flatMap(d => EXALL.filter(e => !!e.timed === timed).flatMap(e => Store.sets(d, e.id))));
-    const prs = EX.reduce((n, e) => n + prHistory(e.id).filter(r => r.gain !== null && r.d >= a && r.d <= b).length, 0);
+    const prs = exCore().reduce((n, e) => n + prHistory(e.id).filter(r => r.gain !== null && r.d >= a && r.d <= b).length, 0);
     return {n: ds.length, full: ds.filter(isFull).length, reps: v(false), secs: v(true), prs};
   };
   const A = stat(pms, pEnd), B = stat(ms, t), has = A.n > 0;

@@ -8,6 +8,7 @@ const EX_DEFAULT = [
   {id:'push',  name:'Şınav',       unit:'tekrar', icon:'💪', color:'#f472b6', from:'2000-01-01'},
   {id:'sit',   name:'Mekik',       unit:'tekrar', icon:'🔄', color:'#34d399', from:'2000-01-01'},
   {id:'pull',  name:'Barfiks',     unit:'tekrar', icon:'🧗', color:'#fbbf24', from:'2000-01-01'},
+  {id:'run',   name:'Koşu 400m',   unit:'sn',     timed:true, lower:true, opt:true, icon:'🏃', color:'#fb923c', from:'2000-01-01'},
 ];
 const EX_KEY = 'zincir-ex';
 const EXALL = [], EX = [], EXM = {};   // tümü / şu an görünenler / id → hareket (yerinde güncellenir)
@@ -30,8 +31,17 @@ const ExList = {
 };
 // o gün tam gün için gereken hareketler
 const exHidden = e => (e.hid || []).some(g => !g[1]);
-const exOn = d => EXALL.filter(e => e.from <= d && !(e.hid || []).some(([a, b]) => d >= a && (!b || d < b)));
+const exOn = d => EXALL.filter(e => !e.opt && e.from <= d && !(e.hid || []).some(([a, b]) => d >= a && (!b || d < b)));
 ExList.load();
+// Koşu 400m (FYT) eski listelerde yok: bir kez ekle. İsteğe bağlı: tam gün için gerekmez.
+const RUN_KEY = 'zincir-run-added';
+function ensureRun() {
+  try { if (localStorage.getItem(RUN_KEY)) return; } catch (e) {}
+  if (!EXALL.some(e => e.id === 'run' || (e.timed && e.name.toLocaleLowerCase('tr').includes('koşu')))) {
+    ExList.set([...JSON.parse(JSON.stringify(EXALL)), {...EX_DEFAULT.find(e => e.id === 'run')}]);
+  }
+  if (!DEMO) try { localStorage.setItem(RUN_KEY, '1'); } catch (e) {}
+}
 // süre düştükçe daha iyi olan hareket (400 m koşu gibi). Ayarlanmamışsa: adında "koşu" geçen süreli hareket
 const lowB = e => !!e && (e.lower !== undefined ? !!e.lower : !!e.timed && e.name.toLocaleLowerCase('tr').includes('koşu'));
 const better = (e, a, b) => lowB(e) ? a < b : a > b;          // a, b'den iyi mi
@@ -125,14 +135,18 @@ const total = (d, id) => sum(Store.sets(d, id));
 const doneCount = d => exOn(d).filter(e => Store.sets(d, e.id).length).length;
 const needCount = d => exOn(d).length;
 const isFull = d => needCount(d) > 0 && doneCount(d) === needCount(d);
-const workedDays = () => Object.keys(Store.data).filter(d => doneCount(d) > 0).sort();
+// isteğe bağlı hareket (koşu) yapılan gün de antrenman günüdür
+const optDone = d => EXALL.some(e => e.opt && Store.sets(d, e.id).length);
+const workedDays = () => Object.keys(Store.data).filter(d => doneCount(d) > 0 || optDone(d)).sort();
+// istatistik özetlerinde 'çok = iyi' hesaplanan çekirdek hareketler (koşu ayrı sayfada)
+const exCore = () => EX.filter(e => !e.opt && !lowB(e));
 const exDays = id => workedDays().filter(d => Store.sets(d, id).length);
 const lastSession = (id, before) => exDays(id).filter(d => d < before).pop();
 
 function dayState(d) {
   const c = doneCount(d), t = today();
   if (isFull(d)) return 'full';
-  if (c > 0) return 'part';
+  if (c > 0 || optDone(d)) return 'part';
   if (d === t) return 'today';
   if (d > t) return 'future';
   const f = workedDays()[0];

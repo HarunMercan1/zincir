@@ -103,7 +103,7 @@ function chainDays(t, N) {
 
 function exChainsHTML(t) {
   const days = chainDays(t, 21);
-  return EX.map(e => {
+  return EX.filter(e => !e.opt).map(e => {
     const s = exStreakInfo(e.id), total30 = days.filter(d => d <= t && Store.sets(d, e.id).length).length;
     const status = s.doneToday ? '<span class="exc-ok">✓ bugün tamam</span>'
       : s.cur ? '<span class="exc-wait">⏳ bugün bekliyor</span>' : s.days ? '<span class="exc-broke">💥 koptu</span>' : '';
