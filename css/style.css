@@ -708,3 +708,37 @@ h2::after{background:var(--line)}
 .day-sum{gap:8px}
 .ds{padding:12px 14px}
 .rest{background:var(--card2);border-color:var(--line);box-shadow:0 10px 30px #000a}
+
+/* --- v2: Zincir --- */
+.hero{padding:22px 0 4px}
+.flame{font-size:40px;filter:none;animation:none}
+.streak-num{font-size:clamp(96px,26vw,150px);filter:none}
+.streak-lbl{font-size:18px;letter-spacing:6px;margin-top:2px}
+.status{font-size:14px;margin-top:8px}
+.ms{margin-top:16px}
+.ms-track{height:8px;border:0}
+.ms-fill{background:var(--fire2);box-shadow:none}
+.chain-scroll{margin-top:18px}
+.chain-legend{gap:10px 14px;font-size:11px}
+.lg.full{box-shadow:none}
+.kpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:20px}
+.kpi{padding:12px}
+.kpi-ic{font-size:15px;right:10px;top:9px;opacity:.7}
+.kpi b{font-size:30px}
+.kpi span{font-size:11px;line-height:1.25;display:block}
+.kpi small{font-size:10px}
+.exc-list{gap:8px}
+.exc{border-left-width:3px;padding:12px 14px 4px;background:var(--card)}
+.exc-h{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px}
+.exc-ic{font-size:20px;width:36px;height:36px;border-radius:10px}
+.exc-n{min-width:0}
+.exc-n b{font-size:15px}
+.exc-n span{font-size:11.5px}
+.exc-s{display:flex;align-items:baseline;gap:4px}
+.exc-s b{font-size:32px;text-shadow:none}
+.exc-m{grid-column:1/-1;gap:12px;font-size:11.5px}
+.exc-m b{font-size:15px}
+.exc-chain{margin:2px -14px 0;padding:4px 14px 0}
+.node .dot{width:40px;height:40px;font-size:16px}
+.node.on .dot{background:#2a1a08;box-shadow:none}
+.node b{font-size:19px}
