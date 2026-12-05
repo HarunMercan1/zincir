@@ -18,17 +18,18 @@ function openExEditor(editId) {
         <label><input type="radio" name="unit" value="tekrar" ${!e || !e.timed ? 'checked' : ''}> Tekrar sayısı</label>
         <label><input type="radio" name="unit" value="sn" ${e && e.timed ? 'checked' : ''}> Süre (saniye)</label>
       </div>
-      <div class="exf-btns"><button class="exf-ok">${e ? 'Kaydet' : 'Ekle'}</button><button type="button" class="exf-cancel">Vazgeç</button></div>
+      <div class="exf-btns"><button class="exf-ok">${e ? 'Kaydet' : 'Ekle'}</button><button type="button" class="exf-cancel">Vazgeç</button>${e ? '<button type="button" class="exf-del">🗑 Sil</button>' : ''}</div>
       ${e ? '' : `<small class="muted">Bugünden itibaren tam gün için bu hareket de gerekir (${shown.length + 1}/${shown.length + 1}). Geçmiş günlerin değişmez.</small>`}
     </form>`;
-  const row = e => editId === e.id ? form(e) : `<div class="exr" style="--c:${e.color}">
+  const row = (e, k, arr) => editId === e.id ? form(e) : `<div class="exr" style="--c:${e.color}">
+      ${exHidden(e) ? '' : `<span class="exr-mv"><button data-mv="${e.id}" data-dir="-1" ${k === 0 ? 'disabled' : ''} aria-label="Yukarı">▲</button><button data-mv="${e.id}" data-dir="1" ${k === arr.length - 1 ? 'disabled' : ''} aria-label="Aşağı">▼</button></span>`}
       <span class="exr-ic">${e.icon}</span>
       <div class="exr-n"><b>${e.name}</b><small>${e.timed ? 'saniye' : 'tekrar'}${e.from > '2000-01-01' ? ` · ${fmtD(e.from)} itibarıyla` : ''}</small></div>
       ${exHidden(e) ? `<button data-show="${e.id}">Geri getir</button>` : `<button data-edit="${e.id}">Düzenle</button><button data-hide="${e.id}" class="exr-hide">Gizle</button>`}
     </div>`;
   box.innerHTML = `<div class="exed-box">
     <div class="exed-h"><b>Hareketler</b><button class="exed-x" aria-label="Kapat">✕</button></div>
-    <p class="muted exed-sub">Tam gün için bugün <b>${exOn(t).length}</b> hareketin hepsi gerekiyor.</p>
+    <p class="muted exed-sub">Tam gün için bugün <b>${exOn(t).length}</b> hareketin hepsi gerekiyor. ▲▼ ile sırayı değiştir; antrenman ekranında bu sırayla görünür.</p>
     <div class="exed-list">${shown.map(row).join('')}</div>
     ${editId === 'new' ? form(null) : '<button class="exed-add" data-edit="new">＋ Yeni hareket ekle</button>'}
     ${hidden.length ? `<h4>Gizlenenler</h4><p class="muted exed-sub">Kayıtları duruyor; tam gün için gerekmiyor.</p><div class="exed-list">${hidden.map(row).join('')}</div>` : ''}
@@ -39,6 +40,15 @@ function openExEditor(editId) {
   box.onclick = ev => { if (ev.target === box) close(); };
   box.querySelector('.exed-x').onclick = close;
   box.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openExEditor(b.dataset.edit));
+  // sırayı değiştir: görünenler arasında bir üst/alt komşuyla yer değiştir
+  box.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => {
+    const l = exCopy(), vis = l.filter(x => !exHidden(x));
+    const k = vis.findIndex(x => x.id === b.dataset.mv), o = vis[k + +b.dataset.dir];
+    if (!o) return;
+    const a = l.findIndex(x => x.id === b.dataset.mv), c = l.findIndex(x => x.id === o.id);
+    [l[a], l[c]] = [l[c], l[a]];
+    ExList.set(l); openExEditor();
+  });
   box.querySelectorAll('[data-hide]').forEach(b => b.onclick = () => {
     const e = EXM[b.dataset.hide];
     if (shown.length <= 1) { toast('En az bir hareket kalmalı'); return; }
@@ -55,6 +65,21 @@ function openExEditor(editId) {
   if (!f) return;
   f.querySelectorAll('[data-ic]').forEach(b => b.onclick = () => { f.elements.icon.value = b.dataset.ic; });
   f.querySelector('.exf-cancel').onclick = () => openExEditor();
+  const del = f.querySelector('.exf-del');
+  if (del) del.onclick = () => {
+    const e = EXM[f.dataset.id];
+    if (EX.length <= 1 && !exHidden(e)) { toast('En az bir hareket kalmalı'); return; }
+    const n = Object.values(Store.data).filter(r => r[e.id] && r[e.id].length).length;
+    if (!confirm(n ? `"${e.name}" ve ${n} günlük bütün kaydı silinsin mi?
+İstatistiklerden de kalkar. Sadece tam gün listesinden çıkarmak istiyorsan "Gizle"yi kullan.` : `"${e.name}" silinsin mi?`)) return;
+    const before = exCopy(), recs = Store.dropEx(e.id);
+    ExList.set(before.filter(x => x.id !== e.id));
+    openExEditor();
+    toast(`🗑 ${e.name} silindi`, {label: 'Geri al', fn: () => {
+      for (const d in recs) { Store.data[d] = Store.data[d] || {}; Store.data[d][e.id] = recs[d]; }
+      ExList.set(before); openExEditor();
+    }});
+  };
   f.elements.name.focus();
   f.onsubmit = ev => {
     ev.preventDefault();

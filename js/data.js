@@ -93,6 +93,19 @@ const Store = {
     at === undefined ? s.push(v) : s.splice(at, 0, v);
     this.emit();
   },
+  setSet(d, id, i, v) {
+    const s = this.sets(d, id); if (s[i] === undefined) return;
+    const old = s[i]; s[i] = v; this.emit(); return old;
+  },
+  // bir hareketin bütün kayıtlarını sil (hareket kalıcı silinirken); geri almak için eski halini döndürür
+  dropEx(id) {
+    const old = {};
+    for (const d of Object.keys(this.data)) if (this.data[d][id]) {
+      old[d] = this.data[d][id]; delete this.data[d][id];
+      if (!Object.keys(this.data[d]).length) delete this.data[d];
+    }
+    this.emit(); return old;
+  },
   removeSet(d, id, i) {
     const r = this.data[d]; if (!r || !r[id]) return;
     const v = r[id].splice(i, 1)[0];

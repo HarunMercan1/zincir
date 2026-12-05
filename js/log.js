@@ -98,14 +98,14 @@ function renderLog(el) {
         <div><span>Rekor</span><b>${Math.max(best, ...sets) || '—'}</b></div>
         ${fk ? `<div><span>FYT</span><b class="fyt-c ${fb === null ? '' : fytCls(fb)}">${fb === null ? '—' : fb}</b></div>` : ''}
       </div>
-      <div class="sl-cmp"><i class="now"></i>bugün <i class="was"></i>geçen sefer ${ls ? `(${fmtD(ls)})` : ''}</div>
+      <div class="sl-cmp"><i class="now"></i>bugün <i class="was"></i>geçen sefer ${ls ? `(${fmtD(ls)})` : ''}${n ? '<small class="muted sl-tip">Düzeltmek için sete dokun</small>' : ''}</div>
       <div class="rows">
         ${Array.from({length: Math.max(n, prev.length)}, (_, i) => {
           const v = sets[i], p = prev[i], pr = v !== undefined && v > best;
           return `<div class="row ${v === undefined ? 'empty' : ''} ${fk ? 'fy' : ''}">
             <span class="r-n">${i + 1}</span>
             <div class="r-bars">
-              <div class="b now" style="width:${(v || 0) / mx * 100}%"><em>${v !== undefined ? (e.timed ? fmtSec(v) : v) : ''}${pr ? ' 🏆' : ''}</em></div>
+              <div class="b now ${v !== undefined ? 'r-ed' : ''}" data-i="${i}" style="width:${(v || 0) / mx * 100}%"><em>${v !== undefined ? (e.timed ? fmtSec(v) : v) : ''}${pr ? ' 🏆' : ''}</em></div>
               <div class="b was" style="width:${(p || 0) / mx * 100}%"></div>
             </div>
             ${fk ? `<span class="fyt-b ${v === undefined ? '' : fytCls(fytScore(fk, v))}">${v === undefined ? '' : fytScore(fk, v)}</span>` : ''}
@@ -147,6 +147,18 @@ function renderLog(el) {
   val.onfocus = () => val.select();
   $('#save').onclick = () => saveSet(el);
   $('#exEdit').onclick = () => openExEditor();
+  // sete dokun: değerini düzelt
+  el.querySelectorAll('.r-ed').forEach(b => b.onclick = () => {
+    if (Log.sw) return;
+    const i = +b.dataset.i, cur = Store.sets(d, e.id)[i];
+    const inp = prompt(`${e.name} · ${i + 1}. set (${e.unit}) yeni değer:`, cur);
+    if (inp === null) return;
+    const v = parseInt(inp, 10);
+    if (!(v > 0)) { toast('Geçerli bir sayı gir'); return; }
+    if (v === cur) return;
+    Store.setSet(d, e.id, i, v); renderLog(el);
+    toast(`✎ ${i + 1}. set: ${cur} → ${v}`, {label: 'Geri al', fn: () => { Store.setSet(d, e.id, i, cur); renderLog(el); }});
+  });
   el.querySelectorAll('.r-x').forEach(b => b.onclick = () => {
     const i = +b.dataset.i, v = Store.removeSet(d, e.id, i);
     renderLog(el);

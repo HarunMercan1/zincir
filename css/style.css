@@ -585,3 +585,11 @@ body.locked{overflow:hidden}
 .fyt-live small{color:var(--mute);font-size:12px}
 .fyt-live em{font-style:normal}
 .ds .fyt-b{margin-left:8px;vertical-align:middle}
+/* hareket sırası, silme, set düzeltme */
+.exr-mv{display:flex;flex-direction:column;gap:3px}
+.exr .exr-mv button{padding:2px 8px;font-size:11px;line-height:1.4}
+.exr .exr-mv button:disabled{opacity:.25}
+.exf-del{margin-left:auto;color:var(--down);background:var(--card3);border-radius:10px;padding:0 12px;font-weight:600}
+.r-ed{cursor:pointer}
+.sl-tip{margin-left:auto;font-size:11px}
+.sl-cmp{display:flex;align-items:center;flex-wrap:wrap}
